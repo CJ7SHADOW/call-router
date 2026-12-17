@@ -62,6 +62,29 @@ public final class Lines {
         }
     }
 
+    /**
+     * Turn call volume to its minimum while a dial-in call works through the Voice menu, then restore it.
+     * Each "," in the dial string is a pause of about 3 seconds; volume comes back just before the last
+     * group of digits (the number you're calling) is sent.
+     */
+    public static void quietDuringMenu(Context ctx, String dial) {
+        if (!new Prefs(ctx).gvQuiet()) return;
+        int commas = 0;
+        for (char ch : dial.toCharArray()) if (ch == ',') commas++;
+        long ms = Math.max(0, commas * 3000L - 1500L) + 2000L; // +2 s for the call to connect
+        android.media.AudioManager am = ctx.getSystemService(android.media.AudioManager.class);
+        int stream = android.media.AudioManager.STREAM_VOICE_CALL;
+        final int old = am.getStreamVolume(stream);
+        try {
+            am.setStreamVolume(stream, am.getStreamMinVolume(stream), 0);
+        } catch (SecurityException e) {
+            return;
+        }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try { am.setStreamVolume(stream, old, 0); } catch (SecurityException ignored) { }
+        }, ms);
+    }
+
     /** Give a call a moment to start, then open the app carrying it (needs "Display over other apps"). */
     public static void bringToFront(Context ctx, String pkg) {
         final Context app = ctx.getApplicationContext();

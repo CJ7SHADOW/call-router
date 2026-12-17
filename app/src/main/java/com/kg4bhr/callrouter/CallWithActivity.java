@@ -164,7 +164,10 @@ public class CallWithActivity extends Activity {
             }
             case GOOGLE_VOICE: {
                 String dialIn = GoogleVoice.dialInString(this, d.dial);
-                if (dialIn != null && Lines.placeOn(this, dialIn, Lines.cellAccount(this, null))) break;
+                if (dialIn != null && Lines.placeOn(this, dialIn, Lines.cellAccount(this, null))) {
+                    Lines.quietDuringMenu(this, dialIn);
+                    break;
+                }
                 Intent i = GoogleVoice.intent(this, d.dial);
                 if (i == null) { toast("Google Voice isn't available"); break; }
                 p.markHandoff();

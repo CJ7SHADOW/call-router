@@ -71,7 +71,10 @@ public class RouterService extends CallRedirectionService {
                 String dialIn = GoogleVoice.dialInString(this, d.dial);
                 if (dialIn != null) {
                     PhoneAccountHandle sim = Lines.cellAccount(this, initial);
-                    if (sim != null) return new Action(Kind.REDIRECT, Uri.fromParts("tel", dialIn, null), sim, null, false);
+                    if (sim != null) {
+                        Lines.quietDuringMenu(this, dialIn);
+                        return new Action(Kind.REDIRECT, Uri.fromParts("tel", dialIn, null), sim, null, false);
+                    }
                     Notifier.error(this, "Google Voice dial-in failed", "Couldn't find the T-Mobile account; using the Google Voice app instead.");
                 } else if (new Prefs(this).gvMode() == Prefs.GvMode.DIAL_IN) {
                     Notifier.error(this, "Google Voice dial-in not set up",

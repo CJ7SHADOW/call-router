@@ -152,6 +152,11 @@ public class MainActivity extends Activity {
         gvTemplateEdit = edit("", false);
         gvTemplateEdit.setTypeface(Typeface.MONOSPACE);
         gvTemplateEdit.setText(prefs.gvTemplate());
+        Switch quiet = new Switch(this);
+        quiet.setText("Turn call volume down while the menu plays");
+        quiet.setChecked(prefs.gvQuiet());
+        quiet.setOnCheckedChangeListener((CompoundButton b, boolean c) -> prefs.setGvQuiet(c));
+        root.addView(quiet);
         LinearLayout gvRow = hrow();
         gvRow.addView(smallButton("Test dial-in", v -> testDialIn()));
         gvRow.addView(smallButton("Reset sequence", v -> gvTemplateEdit.setText(Defaults.GV_DIALIN_TEMPLATE)));
@@ -347,7 +352,8 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Test dial-in")
                 .setMessage("Places a real call on T-Mobile:\n\n" + shown + "\n\nListen for whether each key lands after its prompt.")
                 .setPositiveButton("Call", (dlg, w) -> {
-                    if (!Lines.placeOn(this, dial, Lines.cellAccount(this, null))) toast("Couldn't find the T-Mobile account");
+                    if (Lines.placeOn(this, dial, Lines.cellAccount(this, null))) Lines.quietDuringMenu(this, dial);
+                    else toast("Couldn't find the T-Mobile account");
                 })
                 .setNegativeButton("Cancel", null).show();
     }

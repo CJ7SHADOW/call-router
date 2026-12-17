@@ -37,6 +37,8 @@ public final class Prefs {
     public GvMode gvMode() {
         try { return GvMode.valueOf(sp.getString("gvMode", "APP")); } catch (Exception e) { return GvMode.APP; }
     }
+    public boolean gvQuiet() { return sp.getBoolean("gvQuiet", true); }
+    public void setGvQuiet(boolean v) { sp.edit().putBoolean("gvQuiet", v).apply(); }
     public String gvNumber() { return sp.getString("gvNumber", ""); }
     public String gvPin() { return sp.getString("gvPin", ""); }
     public String gvTemplate() { return sp.getString("gvTemplate", Defaults.GV_DIALIN_TEMPLATE); }
