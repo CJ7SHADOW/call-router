@@ -43,7 +43,8 @@ public class MainActivity extends Activity {
     private LinearLayout root;
     private TextView roleStatus, overlayStatus, permStatus, gwStatus, gvStatus, testResult;
     private Button roleBtn, overlayBtn, permBtn;
-    private EditText patternsEdit, gvEdit, cellEdit, hamEdit, testEdit, gvAccountEdit;
+    private EditText patternsEdit, gvEdit, cellEdit, hamEdit, testEdit, gvNumberEdit, gvPinEdit, gvTemplateEdit;
+    private RadioGroup gvModeGroup;
     private RadioGroup defaultGroup;
     private LinearLayout overridesList;
     private Switch enabled;
@@ -123,11 +124,38 @@ public class MainActivity extends Activity {
         patternsEdit.setText(prefs.groundwirePatterns());
         patternsEdit.setTypeface(Typeface.MONOSPACE);
 
-        header("Google Voice account (experimental)");
-        note("If Google Voice asks which account every call, enter your Voice account's email. Leave empty to turn this off. Saved with Save rules.");
-        gvAccountEdit = edit("you@gmail.com", false);
-        gvAccountEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        gvAccountEdit.setText(prefs.gvAccount());
+        header("How Google Voice calls go out");
+        gvModeGroup = new RadioGroup(this);
+        String[][] modes = {
+                {"APP", "Google Voice app (over data)"},
+                {"DIAL_IN", "Dial-in over T-Mobile (carrier quality)"},
+                {"AUTO", "Auto: app on Wi-Fi, dial-in on cellular"}};
+        for (String[] m : modes) {
+            RadioButton rb = new RadioButton(this);
+            rb.setText(m[1]);
+            rb.setTag(m[0]);
+            rb.setId(View.generateViewId());
+            gvModeGroup.addView(rb);
+            if (prefs.gvMode().name().equals(m[0])) gvModeGroup.check(rb.getId());
+        }
+        root.addView(gvModeGroup);
+        note("Dial-in calls your own Voice number from your cell and works the menu for you, so the call uses carrier voice and shows your Voice number.");
+        note("Your Google Voice number:");
+        gvNumberEdit = edit("256 555 0100", false);
+        gvNumberEdit.setInputType(InputType.TYPE_CLASS_PHONE);
+        gvNumberEdit.setText(prefs.gvNumber());
+        note("Voicemail PIN (leave empty if it doesn't ask):");
+        gvPinEdit = edit("", false);
+        gvPinEdit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        gvPinEdit.setText(prefs.gvPin());
+        note("Key sequence. {gv} Voice number, {pin} PIN + #, {num} number you dialed. Each comma waits about 3 seconds; add commas if keys go in too early.");
+        gvTemplateEdit = edit("", false);
+        gvTemplateEdit.setTypeface(Typeface.MONOSPACE);
+        gvTemplateEdit.setText(prefs.gvTemplate());
+        LinearLayout gvRow = hrow();
+        gvRow.addView(smallButton("Test dial-in", v -> testDialIn()));
+        gvRow.addView(smallButton("Reset sequence", v -> gvTemplateEdit.setText(Defaults.GV_DIALIN_TEMPLATE)));
+        root.addView(gvRow);
 
         header("Area codes");
         note("Google Voice area codes:");
@@ -306,6 +334,24 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Cancel", null).show();
     }
 
+    private void testDialIn() {
+        String dest = testEdit.getText().toString().trim();
+        String dial = RouteEngine.gvDialIn(gvTemplateEdit.getText().toString(), gvNumberEdit.getText().toString(),
+                gvPinEdit.getText().toString(), dest);
+        if (dial == null) {
+            toast("Enter your Voice number above, and a 10-digit number in \"Test a number\".");
+            return;
+        }
+        String shown = gvPinEdit.getText().toString().isEmpty() ? dial
+                : dial.replace(gvPinEdit.getText().toString().replaceAll("[^0-9]", "") + "#", "••••#");
+        new AlertDialog.Builder(this).setTitle("Test dial-in")
+                .setMessage("Places a real call on T-Mobile:\n\n" + shown + "\n\nListen for whether each key lands after its prompt.")
+                .setPositiveButton("Call", (dlg, w) -> {
+                    if (!Lines.placeOn(this, dial, Lines.cellAccount(this, null))) toast("Couldn't find the T-Mobile account");
+                })
+                .setNegativeButton("Cancel", null).show();
+    }
+
     // ------------------------------------------------------------------ rules
 
     private RouteEngine.Line selectedDefault() {
@@ -331,7 +377,10 @@ public class MainActivity extends Activity {
                     .setMessage(String.join("\n", errs)).setPositiveButton("OK", null).show();
             return;
         }
-        prefs.setGvAccount(gvAccountEdit.getText().toString());
+        View sel = gvModeGroup.findViewById(gvModeGroup.getCheckedRadioButtonId());
+        Prefs.GvMode mode = sel == null ? Prefs.GvMode.APP : Prefs.GvMode.valueOf((String) sel.getTag());
+        prefs.saveGv(mode, gvNumberEdit.getText().toString(), gvPinEdit.getText().toString(),
+                gvTemplateEdit.getText().toString());
         prefs.saveRules(pats, gvEdit.getText().toString(), cellEdit.getText().toString(),
                 hamEdit.getText().toString().trim(), selectedDefault());
         toast("Rules saved");

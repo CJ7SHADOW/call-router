@@ -37,6 +37,10 @@ Default Groundwire patterns: `05.` AmateurWire, `05+NXX` / `05+[1-5]XXX` / `05+6
 - **Call with…:** long-press the Call Router icon → *Call with…* → pick a contact → pick a line. Sharing a contact to Call Router, or choosing Call Router for a `tel:` link, opens the same picker.
 - **Quick Settings tile "Call routing":** tap to switch routing off (every call on cell) or back on.
 
+## Google Voice dial-in (carrier quality)
+
+Under *How Google Voice calls go out*, pick **Dial-in** (always) or **Auto** (Google Voice app on Wi-Fi, dial-in on cellular). A dial-in call goes out on T-Mobile to your own Voice number, and Android sends the menu keys after it connects. The default sequence is `{gv},,{pin},2,,{num}#`: wait, PIN + `#`, `2` to place a call, wait, number + `#`. Each comma is a pause of about 3 seconds. **Test dial-in** places a real call so you can hear whether the keys line up. The PIN is stored on the phone only, in the app's private settings.
+
 ## Google Voice hand-off
 
 The call is cancelled and its number is passed to the Google Voice app. For 15 seconds after a hand-off, the next outgoing call goes through unrouted, so Google Voice's own carrier call (if it makes one) isn't routed in a loop. The **Try Google Voice hand-off** button in the app shows which call link Google Voice accepts.

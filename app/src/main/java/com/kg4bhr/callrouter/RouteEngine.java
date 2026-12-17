@@ -222,6 +222,25 @@ public final class RouteEngine {
         }
     }
 
+    /**
+     * Google Voice dial-in: build the string the cell line dials to reach your Voice number and walk its menu.
+     * Template tokens: {gv} your Voice number, {pin} PIN followed by # (empty when no PIN),
+     * {num} 10-digit destination, {e164} +1 destination. "," = pause (about 3 s on LTE), ";" = wait for a tap.
+     * Returns null if the destination isn't a US number or the Voice number is missing.
+     */
+    public static String gvDialIn(String template, String gvNumber, String pin, String destination) {
+        String gv = gvNumber == null ? "" : gvNumber.replaceAll("[^0-9+]", "");
+        String ten = toTen(destination.replaceAll("[^0-9+]", ""));
+        if (gv.isEmpty() || ten == null) return null;
+        String p = pin == null ? "" : pin.replaceAll("[^0-9]", "");
+        String out = template
+                .replace("{gv}", gv)
+                .replace("{pin}", p.isEmpty() ? "" : p + "#")
+                .replace("{num}", ten)
+                .replace("{e164}", "+1" + ten);
+        return out.replaceAll("\\s", "");
+    }
+
     static String toTen(String n) {
         String d = n.replace("+", "");
         boolean plus = n.startsWith("+");

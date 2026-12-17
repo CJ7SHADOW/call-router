@@ -36,6 +36,9 @@ public final class Defaults {
 
     public static final String HAMSHACK_PREFIX = "9";
 
+    /** Dial Voice number, wait, PIN, wait, 2 = place a call, wait, number + #. Each "," is a ~3 s pause. */
+    public static final String GV_DIALIN_TEMPLATE = "{gv},,{pin},2,,{num}#";
+
     public static RouteEngine.Config config() {
         RouteEngine.Config c = new RouteEngine.Config().groundwire(GROUNDWIRE_PATTERNS);
         c.areaCodes(c.gvAreaCodes, GV_AREA_CODES);

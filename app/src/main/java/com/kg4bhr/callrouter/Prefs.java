@@ -32,9 +32,22 @@ public final class Prefs {
     public boolean showGroundwire() { return sp.getBoolean("showGw", true); }
     public void setShowGroundwire(boolean v) { sp.edit().putBoolean("showGw", v).apply(); }
 
-    /** Experimental: Google account email passed to Google Voice so it doesn't ask which account. */
-    public String gvAccount() { return sp.getString("gvAccount", ""); }
-    public void setGvAccount(String v) { sp.edit().putString("gvAccount", v.trim()).apply(); }
+    /** How Google Voice calls are placed. */
+    public enum GvMode { APP, DIAL_IN, AUTO }
+    public GvMode gvMode() {
+        try { return GvMode.valueOf(sp.getString("gvMode", "APP")); } catch (Exception e) { return GvMode.APP; }
+    }
+    public String gvNumber() { return sp.getString("gvNumber", ""); }
+    public String gvPin() { return sp.getString("gvPin", ""); }
+    public String gvTemplate() { return sp.getString("gvTemplate", Defaults.GV_DIALIN_TEMPLATE); }
+    public void saveGv(GvMode mode, String number, String pin, String template) {
+        sp.edit().putString("gvMode", mode.name())
+                .putString("gvNumber", number.trim())
+                .putString("gvPin", pin.trim())
+                .putString("gvTemplate", template.trim().isEmpty() ? Defaults.GV_DIALIN_TEMPLATE : template.trim())
+                .remove("gvAccount")
+                .apply();
+    }
 
     public String groundwirePatterns() { return sp.getString("gwPatterns", Defaults.GROUNDWIRE_PATTERNS); }
     public String gvAreaCodes() { return sp.getString("gvAreas", Defaults.GV_AREA_CODES); }

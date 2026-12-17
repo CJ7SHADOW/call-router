@@ -26,27 +26,29 @@ public final class GoogleVoice {
         Uri uri = Uri.fromParts("tel", number, null);
         for (String action : new String[]{Intent.ACTION_CALL, Intent.ACTION_DIAL, Intent.ACTION_VIEW}) {
             Intent i = new Intent(action, uri).setPackage(PKG).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (i.resolveActivity(ctx.getPackageManager()) != null) {
-                addAccount(i, new Prefs(ctx).gvAccount());
-                return i;
-            }
+            if (i.resolveActivity(ctx.getPackageManager()) != null) return i;
         }
         return null;
     }
 
+    static boolean onWifi(Context ctx) {
+        android.net.ConnectivityManager cm = ctx.getSystemService(android.net.ConnectivityManager.class);
+        android.net.Network n = cm.getActiveNetwork();
+        if (n == null) return false;
+        android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+        return nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
+    }
+
     /**
-     * Experimental: Google Voice has no documented "use this account" extra, so pass the account
-     * under the names Google apps commonly read. Unknown extras are simply ignored.
+     * The cell-line dial string for a Google Voice call when dial-in should be used right now,
+     * or null when the Google Voice app hand-off should be used.
      */
-    static void addAccount(Intent i, String email) {
-        if (email == null || email.isEmpty()) return;
-        i.putExtra("authAccount", email);          // AccountManager.KEY_ACCOUNT_NAME
-        i.putExtra("accountName", email);
-        i.putExtra("account_name", email);
-        i.putExtra("account", email);
-        i.putExtra("com.google.android.apps.googlevoice.ACCOUNT_NAME", email);
-        i.putExtra("selected_account", new android.accounts.Account(email, "com.google"));
-        i.putExtra("android.accounts.Account", new android.accounts.Account(email, "com.google"));
+    public static String dialInString(Context ctx, String destination) {
+        Prefs p = new Prefs(ctx);
+        Prefs.GvMode m = p.gvMode();
+        if (m == Prefs.GvMode.APP) return null;
+        if (m == Prefs.GvMode.AUTO && onWifi(ctx)) return null;
+        return RouteEngine.gvDialIn(p.gvTemplate(), p.gvNumber(), p.gvPin(), destination);
     }
 
     public static String describe(Context ctx) {

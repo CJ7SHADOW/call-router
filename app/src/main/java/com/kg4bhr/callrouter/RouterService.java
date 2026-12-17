@@ -67,13 +67,23 @@ public class RouterService extends CallRedirectionService {
                 }
                 return new Action(Kind.REDIRECT, Uri.fromParts("tel", d.dial, null), gw, null, true);
             }
-            case GOOGLE_VOICE:
+            case GOOGLE_VOICE: {
+                String dialIn = GoogleVoice.dialInString(this, d.dial);
+                if (dialIn != null) {
+                    PhoneAccountHandle sim = Lines.cellAccount(this, initial);
+                    if (sim != null) return new Action(Kind.REDIRECT, Uri.fromParts("tel", dialIn, null), sim, null, false);
+                    Notifier.error(this, "Google Voice dial-in failed", "Couldn't find the T-Mobile account; using the Google Voice app instead.");
+                } else if (new Prefs(this).gvMode() == Prefs.GvMode.DIAL_IN) {
+                    Notifier.error(this, "Google Voice dial-in not set up",
+                            "Enter your Google Voice number in Call Router. Using the Google Voice app for now.");
+                }
                 if (GoogleVoice.intent(this, d.dial) == null) {
                     Notifier.error(this, "Google Voice unavailable",
                             "Called " + dialed + " on your cell instead. Google Voice isn't installed or won't accept call links.");
                     return Action.UNCHANGED;
                 }
                 return new Action(Kind.CANCEL, null, null, d.dial, false);
+            }
             case CELL: {
                 // Normally untouched; a force prefix (*0) means the number was rewritten.
                 if (d.dial.equals(dialed.trim())) return Action.UNCHANGED;

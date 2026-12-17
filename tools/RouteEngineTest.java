@@ -17,6 +17,12 @@ public class RouteEngineTest {
                 + (ok ? "" : "   expected " + line + " " + dial));
     }
 
+    static void same(String got, String want) {
+        boolean ok = want == null ? got == null : want.equals(got);
+        if (!ok) fails++;
+        System.out.println((ok ? "ok   " : "FAIL ") + "dial-in " + got + (ok ? "" : "   expected " + want));
+    }
+
     public static void main(String[] args) {
         RouteEngine.Config c = Defaults.config();
         c.overrides.put("2565550100", CELL);
@@ -92,6 +98,13 @@ public class RouteEngineTest {
         // International
         check(c, "+44 20 7946 0000", CELL, null);
         check(c, "011442079460000", CELL, null);
+
+        // Google Voice dial-in strings
+        String t = Defaults.GV_DIALIN_TEMPLATE;
+        same(RouteEngine.gvDialIn(t, "(256) 555-0100", "1234", "+1 703-555-1234"), "2565550100,,1234#,2,,7035551234#");
+        same(RouteEngine.gvDialIn(t, "2565550100", "", "7035551234"), "2565550100,,,2,,7035551234#");
+        same(RouteEngine.gvDialIn(t, "", "1234", "7035551234"), null);
+        same(RouteEngine.gvDialIn(t, "2565550100", "", "+442079460000"), null);
 
         System.out.println(fails == 0 ? "\nALL PASSED" : "\n" + fails + " FAILED");
         if (fails > 0) System.exit(1);
