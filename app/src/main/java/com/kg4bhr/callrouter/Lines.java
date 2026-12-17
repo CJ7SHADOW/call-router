@@ -63,26 +63,70 @@ public final class Lines {
     }
 
     /**
-     * Turn call volume to its minimum while a dial-in call works through the Voice menu, then restore it.
-     * Each "," in the dial string is a pause of about 3 seconds; volume comes back just before the last
-     * group of digits (the number you're calling) is sent.
+     * Hold call volume at its minimum while a dial-in call works through the Voice menu, then restore it.
+     * Starts when the call actually connects (the call's audio path, e.g. Bluetooth, only exists then)
+     * and re-applies every half second in case the audio moves to another device.
+     * Each "," in the dial string is a pause of about 3 seconds.
      */
     public static void quietDuringMenu(Context ctx, String dial) {
         if (!new Prefs(ctx).gvQuiet()) return;
         int commas = 0;
         for (char ch : dial.toCharArray()) if (ch == ',') commas++;
-        long ms = Math.max(0, commas * 3000L - 1500L) + 2000L; // +2 s for the call to connect
-        android.media.AudioManager am = ctx.getSystemService(android.media.AudioManager.class);
-        int stream = android.media.AudioManager.STREAM_VOICE_CALL;
-        final int old = am.getStreamVolume(stream);
+        final long holdMs = commas * 3000L + 1500L;
+        final Context app = ctx.getApplicationContext();
+        final android.media.AudioManager am = app.getSystemService(android.media.AudioManager.class);
+        final android.telephony.TelephonyManager tm = app.getSystemService(android.telephony.TelephonyManager.class);
+        final int stream = android.media.AudioManager.STREAM_VOICE_CALL;
+        final Handler h = new Handler(Looper.getMainLooper());
+
+        final class Quiet extends android.telephony.TelephonyCallback
+                implements android.telephony.TelephonyCallback.CallStateListener {
+            boolean started, done;
+            int old = -1;
+            long endAt;
+
+            @Override public void onCallStateChanged(int state) {
+                if (state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK && !started) {
+                    started = true;
+                    endAt = android.os.SystemClock.uptimeMillis() + holdMs;
+                    old = am.getStreamVolume(stream);
+                    hold();
+                } else if (state == android.telephony.TelephonyManager.CALL_STATE_IDLE && started) {
+                    finish();
+                }
+            }
+
+            void hold() {
+                if (done) return;
+                if (android.os.SystemClock.uptimeMillis() >= endAt) { finish(); return; }
+                int now = am.getStreamVolume(stream);
+                int min = am.getStreamMinVolume(stream);
+                if (now > min) {
+                    if (now != min && old < now) old = now; // audio moved to a louder device; restore to that
+                    try { am.setStreamVolume(stream, min, 0); } catch (SecurityException ignored) { }
+                }
+                h.postDelayed(this::hold, 500);
+            }
+
+            void finish() {
+                if (done) return;
+                done = true;
+                try { tm.unregisterTelephonyCallback(this); } catch (RuntimeException ignored) { }
+                if (old >= 0) {
+                    try { am.setStreamVolume(stream, old, 0); } catch (SecurityException ignored) { }
+                }
+            }
+        }
+
+        final Quiet q = new Quiet();
         try {
-            am.setStreamVolume(stream, am.getStreamMinVolume(stream), 0);
+            tm.registerTelephonyCallback(app.getMainExecutor(), q);
         } catch (SecurityException e) {
+            Log.w(TAG, "no phone-state permission; can't lower menu volume", e);
             return;
         }
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            try { am.setStreamVolume(stream, old, 0); } catch (SecurityException ignored) { }
-        }, ms);
+        // Give up if the call never connects.
+        h.postDelayed(() -> { if (!q.started) q.finish(); }, 30_000);
     }
 
     /** Give a call a moment to start, then open the app carrying it (needs "Display over other apps"). */
