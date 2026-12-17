@@ -39,7 +39,7 @@ Default Groundwire patterns: `05.` AmateurWire, `05+NXX` / `05+[1-5]XXX` / `05+6
 
 ## Google Voice dial-in (carrier quality)
 
-Under *How Google Voice calls go out*, pick **Dial-in** (always) or **Auto** (Google Voice app on Wi-Fi, dial-in on cellular). A dial-in call goes out on T-Mobile to your own Voice number, and Android sends the menu keys after it connects. The default sequence is `{gv},,{pin},2,,{num}#`: wait, PIN + `#`, `2` to place a call, wait, number + `#`. Each comma is a pause of about 3 seconds. **Test dial-in** places a real call so you can hear whether the keys line up. The PIN is stored on the phone only, in the app's private settings.
+Under *How Google Voice calls go out*, pick **Dial-in** (always) or **Auto** (Google Voice app on Wi-Fi, dial-in on cellular). A dial-in call goes out on T-Mobile to your own Voice number, and Android sends the menu keys after it connects. The default sequence is `{gv},,*,{pin},2,,{num}#`: wait, `*` to skip your greeting, PIN + `#`, `2` to place a call, wait, number + `#`. Each comma is a pause of about 3 seconds. **Test dial-in** places a real call so you can hear whether the keys line up. The PIN is stored on the phone only, in the app's private settings.
 
 ## Google Voice hand-off
 

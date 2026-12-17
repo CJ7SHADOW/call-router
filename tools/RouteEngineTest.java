@@ -101,8 +101,8 @@ public class RouteEngineTest {
 
         // Google Voice dial-in strings
         String t = Defaults.GV_DIALIN_TEMPLATE;
-        same(RouteEngine.gvDialIn(t, "(256) 555-0100", "1234", "+1 703-555-1234"), "2565550100,,1234#,2,,7035551234#");
-        same(RouteEngine.gvDialIn(t, "2565550100", "", "7035551234"), "2565550100,,,2,,7035551234#");
+        same(RouteEngine.gvDialIn(t, "(256) 555-0100", "1234", "+1 703-555-1234"), "2565550100,,*,1234#,2,,7035551234#");
+        same(RouteEngine.gvDialIn(t, "2565550100", "", "7035551234"), "2565550100,,*,,2,,7035551234#");
         same(RouteEngine.gvDialIn(t, "", "1234", "7035551234"), null);
         same(RouteEngine.gvDialIn(t, "2565550100", "", "+442079460000"), null);
 
