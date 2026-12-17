@@ -63,70 +63,32 @@ public final class Lines {
     }
 
     /**
-     * Hold call volume at its minimum while a dial-in call works through the Voice menu, then restore it.
-     * Starts when the call actually connects (the call's audio path, e.g. Bluetooth, only exists then)
-     * and re-applies every half second in case the audio moves to another device.
-     * Each "," in the dial string is a pause of about 3 seconds.
+     * Hold call volume down while a dial-in call works through the Voice menu, then restore it.
+     * Runs in a short foreground service so Android can't freeze the app before the volume is
+     * restored. If that service isn't allowed to start, the volume is left alone.
      */
     public static void quietDuringMenu(Context ctx, String dial) {
         if (!new Prefs(ctx).gvQuiet()) return;
         int commas = 0;
         for (char ch : dial.toCharArray()) if (ch == ',') commas++;
-        final long holdMs = commas * 3000L + 1500L;
-        final Context app = ctx.getApplicationContext();
-        final android.media.AudioManager am = app.getSystemService(android.media.AudioManager.class);
-        final android.telephony.TelephonyManager tm = app.getSystemService(android.telephony.TelephonyManager.class);
-        final int stream = android.media.AudioManager.STREAM_VOICE_CALL;
-        final Handler h = new Handler(Looper.getMainLooper());
-
-        final class Quiet extends android.telephony.TelephonyCallback
-                implements android.telephony.TelephonyCallback.CallStateListener {
-            boolean started, done;
-            int old = -1;
-            long endAt;
-
-            @Override public void onCallStateChanged(int state) {
-                if (state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK && !started) {
-                    started = true;
-                    endAt = android.os.SystemClock.uptimeMillis() + holdMs;
-                    old = am.getStreamVolume(stream);
-                    hold();
-                } else if (state == android.telephony.TelephonyManager.CALL_STATE_IDLE && started) {
-                    finish();
-                }
-            }
-
-            void hold() {
-                if (done) return;
-                if (android.os.SystemClock.uptimeMillis() >= endAt) { finish(); return; }
-                int now = am.getStreamVolume(stream);
-                int min = am.getStreamMinVolume(stream);
-                if (now > min) {
-                    if (now != min && old < now) old = now; // audio moved to a louder device; restore to that
-                    try { am.setStreamVolume(stream, min, 0); } catch (SecurityException ignored) { }
-                }
-                h.postDelayed(this::hold, 500);
-            }
-
-            void finish() {
-                if (done) return;
-                done = true;
-                try { tm.unregisterTelephonyCallback(this); } catch (RuntimeException ignored) { }
-                if (old >= 0) {
-                    try { am.setStreamVolume(stream, old, 0); } catch (SecurityException ignored) { }
-                }
-            }
-        }
-
-        final Quiet q = new Quiet();
+        Intent i = new Intent(ctx, QuietService.class).putExtra(QuietService.EXTRA_HOLD_MS, commas * 3000L + 1500L);
         try {
-            tm.registerTelephonyCallback(app.getMainExecutor(), q);
-        } catch (SecurityException e) {
-            Log.w(TAG, "no phone-state permission; can't lower menu volume", e);
-            return;
+            ctx.startForegroundService(i);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "not allowed to start quiet service; leaving volume alone", e);
         }
-        // Give up if the call never connects.
-        h.postDelayed(() -> { if (!q.started) q.finish(); }, 30_000);
+    }
+
+    /** Put back a volume left lowered by an earlier dial-in whose restore never ran. */
+    public static void restoreLeftoverVolume(Context ctx) {
+        Prefs p = new Prefs(ctx);
+        int v = p.pendingVolume();
+        if (v < 0 || QuietService.running) return;
+        try {
+            ctx.getSystemService(android.media.AudioManager.class)
+                    .setStreamVolume(android.media.AudioManager.STREAM_VOICE_CALL, v, 0);
+        } catch (RuntimeException ignored) { }
+        p.setPendingVolume(-1);
     }
 
     /** Give a call a moment to start, then open the app carrying it (needs "Display over other apps"). */

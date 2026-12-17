@@ -199,6 +199,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Lines.restoreLeftoverVolume(this);
         refreshStatus();
         refreshOverrides();
         enabled.setChecked(prefs.enabled()); // the Quick Settings tile may have changed it

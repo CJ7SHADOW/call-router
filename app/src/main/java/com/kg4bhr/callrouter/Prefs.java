@@ -39,6 +39,9 @@ public final class Prefs {
     }
     public boolean gvQuiet() { return sp.getBoolean("gvQuiet", true); }
     public void setGvQuiet(boolean v) { sp.edit().putBoolean("gvQuiet", v).apply(); }
+    /** Call volume to restore after a dial-in menu (-1 = nothing pending). */
+    public int pendingVolume() { return sp.getInt("pendingVol", -1); }
+    public void setPendingVolume(int v) { sp.edit().putInt("pendingVol", v).commit(); }
     public String gvNumber() { return sp.getString("gvNumber", ""); }
     public String gvPin() { return sp.getString("gvPin", ""); }
     public String gvTemplate() { return sp.getString("gvTemplate", Defaults.GV_DIALIN_TEMPLATE); }

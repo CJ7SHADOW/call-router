@@ -15,6 +15,7 @@ public class RouterService extends CallRedirectionService {
 
     @Override
     public void onPlaceCall(Uri handle, PhoneAccountHandle initialPhoneAccount, boolean allowInteractiveResponse) {
+        Lines.restoreLeftoverVolume(this);
         Action a;
         try {
             a = decide(handle, initialPhoneAccount);
